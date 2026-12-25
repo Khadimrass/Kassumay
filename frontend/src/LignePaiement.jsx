@@ -1,5 +1,8 @@
 import { useState } from 'react'
-import { apiFetch } from './api'
+import { envoyer, envoyerJson } from './api'
+import { useEnvoi } from './useEnvoi'
+import { useMessages } from './messagesContext'
+import MessageErreur from './MessageErreur'
 
 const fmt = n => Number(n).toLocaleString('fr-FR')
 
@@ -10,44 +13,54 @@ function LignePaiement({ paiement, onChange }) {
   const [tranche, setTranche] = useState(paiement.tranche)
   const [montant, setMontant] = useState(paiement.montant)
   const [statut, setStatut] = useState(paiement.statut || 'paye')
-  const [erreur, setErreur] = useState('')
+  const { envoi, erreur, setErreur, lancer } = useEnvoi()
+  const { succes, confirmer } = useMessages()
 
   const aPayer = paiement.statut === 'a_payer'
 
-  async function enregistrer() {
-    setErreur('')
+  async function enregistrer(e) {
+    e.preventDefault()
     if (!annee.trim() || !tranche.trim() || montant === '' || Number(montant) < 0) {
-      setErreur('Vérifie les champs.')
+      setErreur(new Error('Vérifie les champs.'))
       return
     }
-    const r = await apiFetch('/paiements/' + paiement.id, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        annee_scolaire: annee,
-        tranche: tranche,
-        montant: Number(montant),
-        statut: statut,
-      }),
-    })
-    if (!r.ok) {
-      setErreur(r.status === 401 ? "Connecte-toi d'abord." : 'Erreur : modification refusée.')
-      return
-    }
+    const ok = await lancer(() => envoyerJson('/paiements/' + paiement.id, 'PUT', {
+      annee_scolaire: annee,
+      tranche: tranche,
+      montant: Number(montant),
+      statut: statut,
+    }))
+    if (!ok) return
+    succes('Paiement modifié')
     setEdition(false)
     onChange()
   }
 
   async function supprimer() {
-    if (!window.confirm('Supprimer ce paiement (' + paiement.tranche + ', ' + fmt(paiement.montant) + ' FCFA) ?')) return
-    const r = await apiFetch('/paiements/' + paiement.id, { method: 'DELETE' })
-    if (r.ok) onChange()
+    const oui = await confirmer({
+      titre: 'Supprimer ce paiement ?',
+      texte: paiement.annee_scolaire + ', ' + paiement.tranche + ' : ' + fmt(paiement.montant) + ' FCFA. Cette action est définitive.',
+      action: 'Supprimer',
+      danger: true,
+    })
+    if (!oui) return
+    if (await lancer(() => envoyer('/paiements/' + paiement.id, { method: 'DELETE' }))) {
+      succes('Paiement supprimé')
+      onChange()
+    }
   }
 
   async function marquerPaye() {
-    if (!window.confirm('Confirmer que ce paiement a été reçu ?')) return
-    const r = await apiFetch('/paiements/' + paiement.id + '/payer', { method: 'PUT' })
-    if (r.ok) onChange()
+    const oui = await confirmer({
+      titre: 'Paiement reçu ?',
+      texte: paiement.tranche + ' : ' + fmt(paiement.montant) + ' FCFA passera dans « Déjà versé ».',
+      action: 'Marquer payé',
+    })
+    if (!oui) return
+    if (await lancer(() => envoyer('/paiements/' + paiement.id + '/payer', { method: 'PUT' }))) {
+      succes('Paiement marqué comme versé')
+      onChange()
+    }
   }
 
   function annuler() {
@@ -55,23 +68,25 @@ function LignePaiement({ paiement, onChange }) {
     setTranche(paiement.tranche)
     setMontant(paiement.montant)
     setStatut(paiement.statut || 'paye')
-    setErreur('')
+    setErreur(null)
     setEdition(false)
   }
 
   if (edition) {
     return (
       <li className="item-carte ligne-edition">
-        <input value={annee} onChange={e => setAnnee(e.target.value)} placeholder="Année" />
-        <input value={tranche} onChange={e => setTranche(e.target.value)} placeholder="Tranche" />
-        <input type="number" value={montant} onChange={e => setMontant(e.target.value)} placeholder="Montant" />
-        <select value={statut} onChange={e => setStatut(e.target.value)}>
-          <option value="paye">Versé</option>
-          <option value="a_payer">À payer</option>
-        </select>
-        <button onClick={enregistrer}>Enregistrer</button>
-        <button className="bouton-secondaire" onClick={annuler}>Annuler</button>
-        {erreur && <span className="message-erreur">{erreur}</span>}
+        <form onSubmit={enregistrer}>
+          <input value={annee} onChange={e => setAnnee(e.target.value)} placeholder="Année" aria-label="Année scolaire" />
+          <input value={tranche} onChange={e => setTranche(e.target.value)} placeholder="Tranche" aria-label="Tranche" />
+          <input type="number" value={montant} onChange={e => setMontant(e.target.value)} placeholder="Montant" aria-label="Montant en FCFA" />
+          <select aria-label="Statut" value={statut} onChange={e => setStatut(e.target.value)}>
+            <option value="paye">Versé</option>
+            <option value="a_payer">À payer</option>
+          </select>
+          <button disabled={envoi}>{envoi ? 'Envoi…' : 'Enregistrer'}</button>
+          <button type="button" className="bouton-secondaire" disabled={envoi} onClick={annuler}>Annuler</button>
+          <MessageErreur erreur={erreur} />
+        </form>
       </li>
     )
   }
@@ -80,10 +95,11 @@ function LignePaiement({ paiement, onChange }) {
     <li className={'item-carte ligne-paiement' + (aPayer ? ' item-a-payer' : '')}>
       <span>{paiement.annee_scolaire} - {paiement.tranche} - {fmt(paiement.montant)} FCFA</span>
       <span className="actions-ligne">
-        {aPayer && <button onClick={marquerPaye}>Marquer payé</button>}
-        <button className="bouton-secondaire" onClick={() => setEdition(true)}>Modifier</button>
-        <button className="bouton-danger" onClick={supprimer}>Supprimer</button>
+        {aPayer && <button disabled={envoi} onClick={marquerPaye}>Marquer payé</button>}
+        <button className="bouton-secondaire" disabled={envoi} onClick={() => setEdition(true)}>Modifier</button>
+        <button className="bouton-danger" disabled={envoi} onClick={supprimer}>Supprimer</button>
       </span>
+      <MessageErreur erreur={erreur} />
     </li>
   )
 }

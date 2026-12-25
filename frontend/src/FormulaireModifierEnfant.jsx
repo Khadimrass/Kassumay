@@ -1,5 +1,8 @@
 import { useState } from 'react'
-import { API } from './api'
+import { envoyerFichier, envoyerJson } from './api'
+import { useEnvoi } from './useEnvoi'
+import { useMessages } from './messagesContext'
+import MessageErreur from './MessageErreur'
 
 function FormulaireModifierEnfant({ enfant, onEnfantModifie }) {
   const [nom, setNom] = useState(enfant.nom || '')
@@ -8,51 +11,43 @@ function FormulaireModifierEnfant({ enfant, onEnfantModifie }) {
   const [typeScolarite, setTypeScolarite] = useState(enfant.type_scolarite || 'privee')
   const [description, setDescription] = useState(enfant.description || '')
   const [photo, setPhoto] = useState(null)
-  const [erreur, setErreur] = useState('')
+  const { envoi, erreur, lancer } = useEnvoi()
+  const { succes } = useMessages()
 
   async function enregistrer(e) {
     e.preventDefault()
-    setErreur('')
-    const token = localStorage.getItem('token')
-    const corps = {
-      nom,
-      date_naissance: dateNaissance || null,
-      classe: classe || null,
-      type_scolarite: typeScolarite,
-      description: description || null,
-    }
-    if (photo) {
-      const fd = new FormData()
-      fd.append('fichier', photo)
-      const r = await fetch(API + '/upload', { method: 'POST', headers: { Authorization: 'Bearer ' + token }, body: fd })
-      corps.photo_url = (await r.json()).url
-    }
-    const reponse = await fetch(API + '/enfants/' + enfant.id, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
-      body: JSON.stringify(corps),
+    const ok = await lancer(async () => {
+      const corps = {
+        nom: nom.trim(),
+        date_naissance: dateNaissance || null,
+        classe: classe || null,
+        type_scolarite: typeScolarite,
+        description: description || null,
+      }
+      if (photo) corps.photo_url = await envoyerFichier(photo)
+      await envoyerJson('/enfants/' + enfant.id, 'PUT', corps)
     })
-    if (reponse.status === 401) { setErreur("Connecte-toi d'abord."); return }
-    if (!reponse.ok) { setErreur('Erreur : vérifie les champs.'); return }
+    if (!ok) return
+    succes('Profil mis à jour')
     if (onEnfantModifie) onEnfantModifie()
   }
 
   return (
-    <div className="formulaire">
-      <input value={nom} onChange={e => setNom(e.target.value)} placeholder="Nom" />
-      <label className="etiquette">Date de naissance</label>
-      <input type="date" value={dateNaissance} onChange={e => setDateNaissance(e.target.value)} />
-      <input value={classe} onChange={e => setClasse(e.target.value)} placeholder="Classe" />
-      <select value={typeScolarite} onChange={e => setTypeScolarite(e.target.value)}>
+    <form className="formulaire" onSubmit={enregistrer}>
+      <input required aria-label="Nom" value={nom} onChange={e => setNom(e.target.value)} placeholder="Nom" />
+      <label className="etiquette" htmlFor="modif-naissance">Date de naissance</label>
+      <input id="modif-naissance" type="date" value={dateNaissance} onChange={e => setDateNaissance(e.target.value)} />
+      <input aria-label="Classe" value={classe} onChange={e => setClasse(e.target.value)} placeholder="Classe" />
+      <select aria-label="Type d'école" value={typeScolarite} onChange={e => setTypeScolarite(e.target.value)}>
         <option value="privee">École privée</option>
         <option value="publique">École publique</option>
       </select>
-      <input value={description} onChange={e => setDescription(e.target.value)} placeholder="Description" />
-      <label className="etiquette">Nouvelle photo (optionnel)</label>
-      <input type="file" accept="image/*" onChange={e => setPhoto(e.target.files[0])} />
-      {erreur && <p className="message-erreur">{erreur}</p>}
-      <button onClick={enregistrer}>Enregistrer</button>
-    </div>
+      <input aria-label="Description" value={description} onChange={e => setDescription(e.target.value)} placeholder="Description" />
+      <label className="etiquette" htmlFor="modif-photo">Nouvelle photo (optionnel, 5 Mo max)</label>
+      <input id="modif-photo" type="file" accept=".jpg,.jpeg,.png,.webp" onChange={e => setPhoto(e.target.files[0] || null)} />
+      <MessageErreur erreur={erreur} />
+      <button disabled={envoi}>{envoi ? 'Envoi…' : 'Enregistrer'}</button>
+    </form>
   )
 }
 

@@ -1,43 +1,40 @@
 import { useState } from 'react'
-import { API } from './api'
+import { envoyerJson } from './api'
+import { useEnvoi } from './useEnvoi'
+import { useMessages } from './messagesContext'
+import MessageErreur from './MessageErreur'
 
 function FormulairePaiement({ onPaiementCree, enfantId }) {
   const [anneeScolaire, setAnneeScolaire] = useState('')
   const [tranche, setTranche] = useState('')
   const [montant, setMontant] = useState('')
+  const { envoi, erreur, lancer } = useEnvoi()
+  const { succes } = useMessages()
 
-  function handleSubmit() {
-    const token = localStorage.getItem('token')
-
-    fetch(API + '/paiements', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': 'Bearer ' + token
-      },
-      body: JSON.stringify({
-        enfant_id: enfantId,
-        annee_scolaire: anneeScolaire,
-        tranche: tranche,
-        montant: montant
-      })
-    })
-      .then(response => response.json())
-      .then(data => {
-        onPaiementCree(data)
-        setAnneeScolaire('')
-        setTranche('')
-        setMontant('')
-      })
+  async function handleSubmit(e) {
+    e.preventDefault()
+    const ok = await lancer(() => envoyerJson('/paiements', 'POST', {
+      enfant_id: enfantId,
+      annee_scolaire: anneeScolaire.trim(),
+      tranche: tranche.trim(),
+      montant: Number(montant),
+    }))
+    if (!ok) return // le formulaire reste rempli : on peut réessayer
+    succes('Paiement de ' + Number(montant).toLocaleString('fr-FR') + ' FCFA enregistré')
+    onPaiementCree()
+    setAnneeScolaire('')
+    setTranche('')
+    setMontant('')
   }
 
   return (
-    <div className="formulaire">
-      <input type="text" placeholder="Année scolaire" value={anneeScolaire} onChange={(e) => setAnneeScolaire(e.target.value)} />
-      <input type="text" placeholder="Tranche" value={tranche} onChange={(e) => setTranche(e.target.value)} />
-      <input type="number" placeholder="Montant" value={montant} onChange={(e) => setMontant(e.target.value)} />
-      <button onClick={handleSubmit}>Paiement</button>
-    </div>
+    <form className="formulaire" onSubmit={handleSubmit}>
+      <input type="text" required placeholder="Année scolaire (ex : 2026-2027)" aria-label="Année scolaire" value={anneeScolaire} onChange={(e) => setAnneeScolaire(e.target.value)} />
+      <input type="text" required placeholder="Tranche" aria-label="Tranche" value={tranche} onChange={(e) => setTranche(e.target.value)} />
+      <input type="number" required min="1" step="any" inputMode="numeric" placeholder="Montant (FCFA)" aria-label="Montant en FCFA" value={montant} onChange={(e) => setMontant(e.target.value)} />
+      <MessageErreur erreur={erreur} />
+      <button disabled={envoi}>{envoi ? 'Envoi…' : 'Ajouter le paiement'}</button>
+    </form>
   )
 }
 
