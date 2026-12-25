@@ -1,20 +1,22 @@
 import { useState } from 'react'
 import { API } from './api'
 import { useNavigate } from 'react-router-dom'
+import BoutonEtat from './BoutonEtat'
 
 function Login() {
   const [email, setEmail] = useState('')
   const [motDePasse, setMotDePasse] = useState('')
   const [erreur, setErreur] = useState('')
-  const [envoi, setEnvoi] = useState(false)
+  const [etat, setEtat] = useState('repos')
   const [lent, setLent] = useState(false)
   const navigate = useNavigate()
 
   async function handleLogin(e) {
     e.preventDefault()
-    if (envoi) return
+    if (etat !== 'repos') return
     setErreur('')
-    setEnvoi(true)
+    setEtat('envoi')
+    let suite = 'repos'
     // Hébergement gratuit : le serveur s'endort et met un moment à redémarrer
     const minuteur = setTimeout(() => setLent(true), 4000)
     try {
@@ -33,13 +35,14 @@ function Login() {
       }
       const data = await reponse.json()
       localStorage.setItem('token', data.access_token)
-      navigate('/enfants')
+      suite = 'fait'
+      setTimeout(() => navigate('/enfants'), 500) // le temps de voir la coche
     } catch {
       setErreur('Impossible de joindre le serveur.')
     } finally {
       clearTimeout(minuteur)
       setLent(false)
-      setEnvoi(false)
+      setEtat(suite)
     }
   }
 
@@ -51,7 +54,7 @@ function Login() {
         onChange={e => setMotDePasse(e.target.value)} />
       {erreur && <p className="message-erreur" role="alert">{erreur}</p>}
       {lent && <p className="message-info" role="status">Le serveur se réveille, ça peut prendre jusqu'à une minute…</p>}
-      <button disabled={envoi}>{envoi ? 'Connexion…' : 'Se connecter'}</button>
+      <BoutonEtat etat={etat} attente="Connexion…" fait="Bienvenue">Se connecter</BoutonEtat>
     </form>
   )
 }

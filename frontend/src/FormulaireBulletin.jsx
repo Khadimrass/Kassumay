@@ -3,13 +3,14 @@ import { envoyerFichier, envoyerJson } from './api'
 import { useEnvoi } from './useEnvoi'
 import { useMessages } from './messagesContext'
 import MessageErreur from './MessageErreur'
+import BoutonEtat from './BoutonEtat'
 
 function FormulaireBulletin({ enfantId, onBulletinCree }) {
   const [anneeScolaire, setAnneeScolaire] = useState('')
   const [classe, setClasse] = useState('')
   const [commentaire, setCommentaire] = useState('')
   const [fichier, setFichier] = useState(null)
-  const { envoi, erreur, lancer } = useEnvoi()
+  const { etat, erreur, lancer } = useEnvoi()
   const { succes } = useMessages()
 
   async function handleSubmit(e) {
@@ -43,7 +44,7 @@ function FormulaireBulletin({ enfantId, onBulletinCree }) {
       <label className="etiquette" htmlFor="bulletin-fichier">Photo ou PDF du bulletin (optionnel, 5 Mo max)</label>
       <input id="bulletin-fichier" type="file" accept=".jpg,.jpeg,.png,.webp,.pdf" onChange={(e) => setFichier(e.target.files[0] || null)} />
       <MessageErreur erreur={erreur} />
-      <button disabled={envoi}>{envoi ? 'Envoi…' : 'Ajouter le bulletin'}</button>
+      <BoutonEtat etat={etat} attente="Envoi…" fait="Bulletin ajouté">Ajouter le bulletin</BoutonEtat>
     </form>
   )
 }

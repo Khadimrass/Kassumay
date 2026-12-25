@@ -3,6 +3,10 @@ import { envoyerFichier, envoyerJson } from './api'
 import { useEnvoi } from './useEnvoi'
 import { useMessages } from './messagesContext'
 import MessageErreur from './MessageErreur'
+import BoutonEtat from './BoutonEtat'
+import ListeDeroulante from './ListeDeroulante'
+
+const ECOLES = [['privee', 'École privée'], ['publique', 'École publique']]
 
 function FormulaireModifierEnfant({ enfant, onEnfantModifie }) {
   const [nom, setNom] = useState(enfant.nom || '')
@@ -11,7 +15,7 @@ function FormulaireModifierEnfant({ enfant, onEnfantModifie }) {
   const [typeScolarite, setTypeScolarite] = useState(enfant.type_scolarite || 'privee')
   const [description, setDescription] = useState(enfant.description || '')
   const [photo, setPhoto] = useState(null)
-  const { envoi, erreur, lancer } = useEnvoi()
+  const { etat, erreur, lancer } = useEnvoi()
   const { succes } = useMessages()
 
   async function enregistrer(e) {
@@ -38,15 +42,12 @@ function FormulaireModifierEnfant({ enfant, onEnfantModifie }) {
       <label className="etiquette" htmlFor="modif-naissance">Date de naissance</label>
       <input id="modif-naissance" type="date" value={dateNaissance} onChange={e => setDateNaissance(e.target.value)} />
       <input aria-label="Classe" value={classe} onChange={e => setClasse(e.target.value)} placeholder="Classe" />
-      <select aria-label="Type d'école" value={typeScolarite} onChange={e => setTypeScolarite(e.target.value)}>
-        <option value="privee">École privée</option>
-        <option value="publique">École publique</option>
-      </select>
+      <ListeDeroulante nom="Type d'école" valeur={typeScolarite} choix={ECOLES} onChange={setTypeScolarite} />
       <input aria-label="Description" value={description} onChange={e => setDescription(e.target.value)} placeholder="Description" />
       <label className="etiquette" htmlFor="modif-photo">Nouvelle photo (optionnel, 5 Mo max)</label>
       <input id="modif-photo" type="file" accept=".jpg,.jpeg,.png,.webp" onChange={e => setPhoto(e.target.files[0] || null)} />
       <MessageErreur erreur={erreur} />
-      <button disabled={envoi}>{envoi ? 'Envoi…' : 'Enregistrer'}</button>
+      <BoutonEtat etat={etat} attente="Envoi…" fait="Enregistré">Enregistrer</BoutonEtat>
     </form>
   )
 }

@@ -6,6 +6,7 @@ import FormulairePaiement from './FormulairePaiement'
 import FormulaireBulletin from './FormulaireBulletin'
 import ImageProtegee from './ImageProtegee'
 import LignePaiement from './LignePaiement'
+import { SilhouetteFiche } from './Silhouettes'
 import { apiFetch, estConnecte } from './api'
 import { enfantsConnus } from './memoire'
 
@@ -50,7 +51,7 @@ function PageDetailEnfant() {
     )
   }
 
-  if (!enfant) return <div className="page"><PageHeader titre="Enfant" /><p className="contenu">Chargement...</p></div>
+  if (!enfant) return <div className="page"><PageHeader titre="Enfant" /><SilhouetteFiche /></div>
 
   const age = calculerAge(enfant.date_naissance)
   const verses = paiements.filter(p => p.statut !== 'a_payer')
@@ -80,22 +81,27 @@ function PageDetailEnfant() {
             </div>
           </div>
           {edition && (
-            <FormulaireModifierEnfant enfant={enfant}
-              onEnfantModifie={() => { setEdition(false); charger() }} />
+            <div className="deplier"><div>
+              <FormulaireModifierEnfant enfant={enfant}
+                onEnfantModifie={() => { charger(); setTimeout(() => setEdition(false), 900) }} />
+            </div></div>
           )}
         </div>
 
         <div className="details-enfant">
           <h3>Bulletins</h3>
-          <ul className="liste-items">
-            {bulletins.map(b => (
-              <li key={b.id} className="item-carte">
-                {b.fichier_bulletin_url && <ImageProtegee chemin={b.fichier_bulletin_url} alt="bulletin" width="60" />}
-                <span>{b.annee_scolaire} - {b.classe}{b.commentaire ? ' - ' + b.commentaire : ''}</span>
-              </li>
-            ))}
-          </ul>
-          <FormulaireBulletin enfantId={enfant.id} onBulletinCree={charger} />
+          <div className="deux-zones">
+            <ul className="liste-items">
+              {bulletins.length === 0 && <li className="liste-vide">Aucun bulletin pour l'instant.</li>}
+              {bulletins.map(b => (
+                <li key={b.id} className="item-carte">
+                  {b.fichier_bulletin_url && <ImageProtegee chemin={b.fichier_bulletin_url} alt="bulletin" width="60" />}
+                  <span>{b.annee_scolaire} - {b.classe}{b.commentaire ? ' - ' + b.commentaire : ''}</span>
+                </li>
+              ))}
+            </ul>
+            <FormulaireBulletin enfantId={enfant.id} onBulletinCree={charger} />
+          </div>
         </div>
 
         <div className="details-enfant">
@@ -105,23 +111,28 @@ function PageDetailEnfant() {
             <div className="resume-case reste"><span>Reste à payer</span><strong>{fmt(reste)} FCFA</strong></div>
             <div className="resume-case"><span>Total prévu</span><strong>{fmt(total + reste)} FCFA</strong></div>
           </div>
-          <h4 className="sous-titre">Déjà versé</h4>
-          <ul className="liste-items">
-            {verses.map(p => (
-              <LignePaiement key={p.id} paiement={p} onChange={charger} />
-            ))}
-          </ul>
-          {aPayer.length > 0 && (
-            <>
-              <h4 className="sous-titre">Reste à payer</h4>
+          <div className="deux-zones">
+            <div>
+              <h4 className="sous-titre">Déjà versé</h4>
               <ul className="liste-items">
-                {aPayer.map(p => (
+                {verses.length === 0 && <li className="liste-vide">Aucun versement pour l'instant.</li>}
+                {verses.map(p => (
                   <LignePaiement key={p.id} paiement={p} onChange={charger} />
                 ))}
               </ul>
-            </>
-          )}
-          <FormulairePaiement enfantId={enfant.id} onPaiementCree={charger} />
+              {aPayer.length > 0 && (
+                <>
+                  <h4 className="sous-titre">Reste à payer</h4>
+                  <ul className="liste-items">
+                    {aPayer.map(p => (
+                      <LignePaiement key={p.id} paiement={p} onChange={charger} />
+                    ))}
+                  </ul>
+                </>
+              )}
+            </div>
+            <FormulairePaiement enfantId={enfant.id} onPaiementCree={charger} />
+          </div>
         </div>
       </div>
     </div>

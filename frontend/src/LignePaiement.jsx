@@ -3,17 +3,21 @@ import { envoyer, envoyerJson } from './api'
 import { useEnvoi } from './useEnvoi'
 import { useMessages } from './messagesContext'
 import MessageErreur from './MessageErreur'
+import BoutonEtat from './BoutonEtat'
+import ListeDeroulante from './ListeDeroulante'
 
+const STATUTS = [['paye', 'Versé'], ['a_payer', 'À payer']]
 const fmt = n => Number(n).toLocaleString('fr-FR')
 
 // Une ligne de paiement : affichage, modification, suppression, "marquer payé"
 function LignePaiement({ paiement, onChange }) {
   const [edition, setEdition] = useState(false)
+  const [geste, setGeste] = useState(null) // le bouton en cours : 'payer' ou 'supprimer'
   const [annee, setAnnee] = useState(paiement.annee_scolaire)
   const [tranche, setTranche] = useState(paiement.tranche)
   const [montant, setMontant] = useState(paiement.montant)
   const [statut, setStatut] = useState(paiement.statut || 'paye')
-  const { envoi, erreur, setErreur, lancer } = useEnvoi()
+  const { envoi, etat, erreur, setErreur, lancer } = useEnvoi()
   const { succes, confirmer } = useMessages()
 
   const aPayer = paiement.statut === 'a_payer'
@@ -44,6 +48,7 @@ function LignePaiement({ paiement, onChange }) {
       danger: true,
     })
     if (!oui) return
+    setGeste('supprimer')
     if (await lancer(() => envoyer('/paiements/' + paiement.id, { method: 'DELETE' }))) {
       succes('Paiement supprimé')
       onChange()
@@ -57,6 +62,7 @@ function LignePaiement({ paiement, onChange }) {
       action: 'Marquer payé',
     })
     if (!oui) return
+    setGeste('payer')
     if (await lancer(() => envoyer('/paiements/' + paiement.id + '/payer', { method: 'PUT' }))) {
       succes('Paiement marqué comme versé')
       onChange()
@@ -79,11 +85,8 @@ function LignePaiement({ paiement, onChange }) {
           <input value={annee} onChange={e => setAnnee(e.target.value)} placeholder="Année" aria-label="Année scolaire" />
           <input value={tranche} onChange={e => setTranche(e.target.value)} placeholder="Tranche" aria-label="Tranche" />
           <input type="number" value={montant} onChange={e => setMontant(e.target.value)} placeholder="Montant" aria-label="Montant en FCFA" />
-          <select aria-label="Statut" value={statut} onChange={e => setStatut(e.target.value)}>
-            <option value="paye">Versé</option>
-            <option value="a_payer">À payer</option>
-          </select>
-          <button disabled={envoi}>{envoi ? 'Envoi…' : 'Enregistrer'}</button>
+          <ListeDeroulante nom="Statut" valeur={statut} choix={STATUTS} onChange={setStatut} />
+          <BoutonEtat etat={etat} attente="Envoi…" fait="Enregistré">Enregistrer</BoutonEtat>
           <button type="button" className="bouton-secondaire" disabled={envoi} onClick={annuler}>Annuler</button>
           <MessageErreur erreur={erreur} />
         </form>
@@ -95,9 +98,11 @@ function LignePaiement({ paiement, onChange }) {
     <li className={'item-carte ligne-paiement' + (aPayer ? ' item-a-payer' : '')}>
       <span>{paiement.annee_scolaire} - {paiement.tranche} - {fmt(paiement.montant)} FCFA</span>
       <span className="actions-ligne">
-        {aPayer && <button disabled={envoi} onClick={marquerPaye}>Marquer payé</button>}
+        {aPayer && (
+          <BoutonEtat type="button" etat={geste === 'payer' ? etat : 'repos'} disabled={envoi} attente="Envoi…" fait="Versé" onClick={marquerPaye}>Marquer payé</BoutonEtat>
+        )}
         <button className="bouton-secondaire" disabled={envoi} onClick={() => setEdition(true)}>Modifier</button>
-        <button className="bouton-danger" disabled={envoi} onClick={supprimer}>Supprimer</button>
+        <BoutonEtat type="button" className="bouton-danger" etat={geste === 'supprimer' ? etat : 'repos'} disabled={envoi} attente="Envoi…" fait="Supprimé" onClick={supprimer}>Supprimer</BoutonEtat>
       </span>
       <MessageErreur erreur={erreur} />
     </li>

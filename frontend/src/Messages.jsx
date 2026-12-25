@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { MessagesContext } from './messagesContext'
+import { Coche } from './BoutonEtat'
 
 const DUREE = 4000
 
@@ -39,7 +40,7 @@ function Messages({ children }) {
       <div className="zone-message" role="status">
         {message && (
           <div key={message.id} className="message-flottant">
-            <i className="fa fa-check" aria-hidden="true"></i>
+            <span className="message-coche"><Coche taille={21} /></span>
             <span>{message.texte}</span>
             <button type="button" aria-label="Fermer le message" onClick={() => setMessage(null)}>×</button>
           </div>

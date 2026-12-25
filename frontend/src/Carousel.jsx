@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import ImageProtegee from './ImageProtegee'
 import usePhotosEnfants from './usePhotosEnfants'
@@ -22,6 +22,8 @@ const textes = [
     texte: "Ensemble, nous construisons un avenir plus lumineux pour nos enfants, cousins et cousines."
   }
 ]
+
+const elastique = d => Math.sign(d) * (Math.abs(d) * 144) / (Math.abs(d) + 144) // plus on tire, plus ça résiste
 
 function Carousel() {
   const photos = usePhotosEnfants()
@@ -50,8 +52,29 @@ function Carousel() {
     setIndex(position + 1)
   }
 
+  // Au doigt : la diapo suit le geste en résistant, puis change si on a assez tiré
+  const cadre = useRef(null)
+  const depart = useRef(null)
+
+  function toucher(e) {
+    const t = e.changedTouches[0]
+    if (e.type === 'touchstart') {
+      depart.current = t.clientX
+      cadre.current.classList.remove('lache')
+      return
+    }
+    const d = t.clientX - depart.current
+    if (e.type === 'touchmove') {
+      cadre.current.style.setProperty('--tire', elastique(d) + 'px')
+      return
+    }
+    cadre.current.classList.add('lache')
+    cadre.current.style.setProperty('--tire', '0px')
+    if (e.type === 'touchend' && Math.abs(d) > 55) (d < 0 ? suivant : precedent)()
+  }
+
   return (
-    <div className="carousel">
+    <div className="carousel" ref={cadre} onTouchStart={toucher} onTouchMove={toucher} onTouchEnd={toucher} onTouchCancel={toucher}>
       <div className="container-fluid">
         <div className="carousel-item fondu" key={position + '-' + (slide.photo || '')}>
           <div className="carousel-img">
@@ -75,8 +98,8 @@ function Carousel() {
           </div>
         </div>
         <div className="owl-nav">
-          <div className="owl-prev" onClick={precedent}><i className="fa fa-angle-left"></i></div>
-          <div className="owl-next" onClick={suivant}><i className="fa fa-angle-right"></i></div>
+          <button type="button" className="owl-prev" aria-label="Diapo précédente" onClick={precedent}><i className="fa fa-angle-left"></i></button>
+          <button type="button" className="owl-next" aria-label="Diapo suivante" onClick={suivant}><i className="fa fa-angle-right"></i></button>
         </div>
       </div>
     </div>

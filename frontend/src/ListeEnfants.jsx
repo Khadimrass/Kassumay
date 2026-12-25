@@ -4,17 +4,16 @@ import { apiFetch, estConnecte } from './api'
 import { agrandir } from './agrandir'
 import { enfantsConnus, memoriserEnfants } from './memoire'
 import ImageProtegee from './ImageProtegee'
+import { SilhouettesEnfants } from './Silhouettes'
 
 function ListeEnfants({ limite, sousTitre, titre }) {
   const navigate = useNavigate()
   const [enfants, setEnfants] = useState(enfantsConnus)
   const [connecte, setConnecte] = useState(estConnecte())
+  const [attente, setAttente] = useState(enfants.length === 0)
 
   useEffect(() => {
-    if (!estConnecte()) {
-      setConnecte(false)
-      return
-    }
+    if (!estConnecte()) return
     apiFetch('/enfants')
       .then(r => {
         if (!r.ok) {
@@ -29,6 +28,7 @@ function ListeEnfants({ limite, sousTitre, titre }) {
         setEnfants(data)
       })
       .catch(() => {})
+      .finally(() => setAttente(false))
   }, [])
 
   // La photo de la carte grandit jusqu'à la photo du profil
@@ -53,6 +53,8 @@ function ListeEnfants({ limite, sousTitre, titre }) {
             <p>Cette section est réservée aux membres de la famille.</p>
             <Link className="btn btn-custom" to="/login">Se connecter</Link>
           </div>
+        ) : attente ? (
+          <SilhouettesEnfants nombre={4} />
         ) : (
           <>
             <div className="row">
