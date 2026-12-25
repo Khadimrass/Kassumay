@@ -7,6 +7,7 @@ import FormulaireBulletin from './FormulaireBulletin'
 import ImageProtegee from './ImageProtegee'
 import LignePaiement from './LignePaiement'
 import { apiFetch, estConnecte } from './api'
+import { enfantsConnus } from './memoire'
 
 function calculerAge(dateNaissance) {
   if (!dateNaissance) return null
@@ -20,7 +21,7 @@ function calculerAge(dateNaissance) {
 
 function PageDetailEnfant() {
   const { id } = useParams()
-  const [enfant, setEnfant] = useState(null)
+  const [enfant, setEnfant] = useState(() => enfantsConnus().find(e => e.id === Number(id)) || null)
   const [bulletins, setBulletins] = useState([])
   const [paiements, setPaiements] = useState([])
   const [edition, setEdition] = useState(false)

@@ -1,10 +1,13 @@
 import { useState, useEffect } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { apiFetch, estConnecte } from './api'
+import { agrandir } from './agrandir'
+import { enfantsConnus, memoriserEnfants } from './memoire'
 import ImageProtegee from './ImageProtegee'
 
 function ListeEnfants({ limite, sousTitre, titre }) {
-  const [enfants, setEnfants] = useState([])
+  const navigate = useNavigate()
+  const [enfants, setEnfants] = useState(enfantsConnus)
   const [connecte, setConnecte] = useState(estConnecte())
 
   useEffect(() => {
@@ -21,10 +24,20 @@ function ListeEnfants({ limite, sousTitre, titre }) {
         return r.json()
       })
       .then(data => {
-        if (data) setEnfants(data)
+        if (!data) return
+        memoriserEnfants(data)
+        setEnfants(data)
       })
       .catch(() => {})
   }, [])
+
+  // La photo de la carte grandit jusqu'à la photo du profil
+  function ouvrir(e, enfant) {
+    if (e.metaKey || e.ctrlKey || e.shiftKey) return // ouverture dans un nouvel onglet
+    e.preventDefault()
+    const photo = e.currentTarget.closest('.team-item').querySelector('.team-img')
+    agrandir(photo, () => navigate('/enfant/' + enfant.id), '.profil-photo')
+  }
 
   const affiches = limite ? enfants.slice(0, limite) : enfants
 
@@ -62,7 +75,7 @@ function ListeEnfants({ limite, sousTitre, titre }) {
                     <div className="team-text">
                       <h2>{enfant.nom}</h2>
                       <p>{enfant.classe ? enfant.classe + ' - ' : ''}{enfant.type_scolarite === 'privee' ? 'École privée' : 'École publique'}</p>
-                      <Link className="btn btn-custom" to={'/enfant/' + enfant.id}>Voir détails</Link>
+                      <Link className="btn btn-custom" to={'/enfant/' + enfant.id} onClick={e => ouvrir(e, enfant)}>Voir détails</Link>
                     </div>
                   </div>
                 </div>

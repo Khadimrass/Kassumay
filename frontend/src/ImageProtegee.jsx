@@ -1,29 +1,20 @@
 import { useState, useEffect } from 'react'
-import { apiFetch } from './api'
+import { chargerImage, imageConnue } from './memoire'
 
-// Les images sont privées : on les télécharge avec le token puis on les affiche
+// Affiche une image privée ; "repli" est montré tant qu'elle n'est pas là
 function ImageProtegee({ chemin, alt, className, width, repli }) {
-  const [src, setSrc] = useState(null)
+  const [recue, setRecue] = useState(null) // { chemin, url }
 
   useEffect(() => {
-    let url = null
+    if (imageConnue(chemin)) return
     let annule = false
-    const nom = chemin.split('/').pop()
-    apiFetch('/fichiers/' + encodeURIComponent(nom))
-      .then(r => (r.ok ? r.blob() : null))
-      .then(blob => {
-        if (blob && !annule) {
-          url = URL.createObjectURL(blob)
-          setSrc(url)
-        }
-      })
+    chargerImage(chemin)
+      .then(url => { if (url && !annule) setRecue({ chemin, url }) })
       .catch(() => {})
-    return () => {
-      annule = true
-      if (url) URL.revokeObjectURL(url)
-    }
+    return () => { annule = true }
   }, [chemin])
 
+  const src = imageConnue(chemin) || (recue?.chemin === chemin ? recue.url : null)
   if (!src) return repli || null
   return <img src={src} alt={alt} className={className} width={width} />
 }

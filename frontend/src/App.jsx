@@ -3,6 +3,7 @@ import Navigation from './Navigation'
 import Footer from './Footer'
 import BackToTop from './BackToTop'
 import Messages from './Messages'
+import RemonterEnHaut from './RemonterEnHaut'
 import PageAccueil from './PageAccueil'
 import PageEnfants from './PageEnfants'
 import PageLogin from './PageLogin'
@@ -12,6 +13,7 @@ import PageDetailEnfant from './PageDetailEnfant'
 function App() {
   return (
     <Messages>
+      <RemonterEnHaut />
       <Navigation />
       <Routes>
         <Route path="/" element={<PageAccueil />} />

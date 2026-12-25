@@ -257,6 +257,46 @@
 .fenetre .bouton-secondaire { background: transparent; border-color: #cccccc; color: #20212B; }
 .fenetre .bouton-danger.plein { background: #c9302c; border-color: #c9302c; color: #ffffff; }
 
+/* L'élément touché grandit jusqu'à la page suivante (voir agrandir.js) */
+::view-transition {
+  pointer-events: none;
+}
+
+::view-transition-group(agrandi) {
+  animation-duration: 300ms;
+  animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+  overflow: clip;
+  border-radius: 8px;
+}
+
+::view-transition-old(agrandi),
+::view-transition-new(agrandi) {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+}
+
+/* Deux icônes superposées : l'une se fond dans l'autre */
+.icone-double { display: inline-grid; place-items: center; width: 30px; height: 30px; font-size: 22px; color: #ffffff; }
+.icone-double > * { grid-area: 1 / 1; transition: opacity .2s, transform .2s, filter .2s; }
+.icone-double > :last-child, .icone-double.seconde > :first-child { opacity: 0; transform: scale(.5); filter: blur(4px); }
+.icone-double.seconde > :last-child { opacity: 1; transform: none; filter: none; }
+
+/* Les grands titres montent de derrière un masque */
+.page-header h2, .carousel .carousel-text h1 { animation: titre-monte .5s cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes titre-monte {
+  from {
+    clip-path: inset(-20% -5% 100% -5%);
+    transform: translateY(100%);
+  }
+  to {
+    clip-path: inset(-20% -5% -20% -5%);
+    transform: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .message-flottant, .message-flottant .fa { animation: none; }
+  .message-flottant, .message-flottant .fa, .page-header h2, .carousel .carousel-text h1 { animation: none; }
+  .icone-double > * { transition: none; }
 }
