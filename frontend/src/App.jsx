@@ -2,6 +2,7 @@ import { Routes, Route } from 'react-router-dom'
 import Navigation from './Navigation'
 import Footer from './Footer'
 import BackToTop from './BackToTop'
+import Messages from './Messages'
 import PageAccueil from './PageAccueil'
 import PageEnfants from './PageEnfants'
 import PageLogin from './PageLogin'
@@ -10,7 +11,7 @@ import PageDetailEnfant from './PageDetailEnfant'
 
 function App() {
   return (
-    <>
+    <Messages>
       <Navigation />
       <Routes>
         <Route path="/" element={<PageAccueil />} />
@@ -21,7 +22,7 @@ function App() {
       </Routes>
       <Footer />
       <BackToTop />
-    </>
+    </Messages>
   )
 }
 
