@@ -7,7 +7,7 @@ function PageLogin() {
       <PageHeader titre="Connexion" />
       <div className="container page-contenu">
         <div className="bloc-formulaire bloc-etroit">
-          <h4>Se connecter</h4>
+          <h3>Se connecter</h3>
           <Login />
         </div>
       </div>

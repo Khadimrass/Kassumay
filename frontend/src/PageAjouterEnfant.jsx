@@ -14,7 +14,7 @@ function PageAjouterEnfant() {
       <PageHeader titre="Ajouter un enfant" />
       <div className="container page-contenu">
         <div className="bloc-formulaire bloc-etroit">
-          <h4>Nouvel enfant</h4>
+          <h3>Nouvel enfant</h3>
           <FormulaireEnfant onEnfantCree={handleEnfantCree} />
         </div>
       </div>
