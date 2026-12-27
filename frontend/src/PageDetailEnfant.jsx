@@ -6,6 +6,8 @@ import FormulairePaiement from './FormulairePaiement'
 import FormulaireBulletin from './FormulaireBulletin'
 import ImageProtegee from './ImageProtegee'
 import LignePaiement from './LignePaiement'
+import AnneeScolaire from './AnneeScolaire'
+import { rangDuMois } from './mois'
 import { SilhouetteFiche } from './Silhouettes'
 import { apiFetch, estConnecte } from './api'
 import { enfantsConnus } from './memoire'
@@ -60,6 +62,21 @@ function PageDetailEnfant() {
   const reste = aPayer.reduce((s, p) => s + (p.montant || 0), 0)
   const fmt = n => Number(n).toLocaleString('fr-FR')
 
+  // Les versements de la dernière année scolaire, posés sur leur mois
+  const anneeRecente = paiements.map(p => p.annee_scolaire || '').sort().at(-1)
+  const parMois = new Map()
+  paiements.filter(p => p.annee_scolaire === anneeRecente).forEach(p => {
+    const mois = rangDuMois(p.tranche)
+    if (mois < 0) return
+    const r = parMois.get(mois) || { mois, montant: 0, etat: 'paye' }
+    r.montant += p.montant || 0
+    if (p.statut === 'a_payer') r.etat = 'a_payer'
+    parMois.set(mois, r)
+  })
+  const reperes = [...parMois.values()].map(r => ({
+    mois: r.mois, etat: r.etat, titre: fmt(r.montant) + ' FCFA', detail: r.etat === 'paye' ? 'Versé' : 'À payer',
+  }))
+
   return (
     <div className="page">
       <PageHeader titre={enfant.nom} />
@@ -106,6 +123,7 @@ function PageDetailEnfant() {
 
         <div className="details-enfant">
           <h3>Paiements</h3>
+          {reperes.length > 0 && <AnneeScolaire reperes={reperes} legende={'Année scolaire ' + anneeRecente} />}
           <div className="resume-paiements">
             <div className="resume-case"><span>Versé</span><strong>{fmt(total)} FCFA</strong></div>
             <div className="resume-case reste"><span>Reste à payer</span><strong>{fmt(reste)} FCFA</strong></div>

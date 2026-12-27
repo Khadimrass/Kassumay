@@ -49,9 +49,7 @@ function Navigation() {
             <div className="col-md-4">
               <div className="top-bar-right">
                 <div className="social">
-                  <a href="https://www.instagram.com/hadeemrassoul_diey/" target="_blank" rel="noreferrer"><i className="fab fa-facebook-f"></i></a>
-                  <a href="https://www.instagram.com/hadeemrassoul_diey/" target="_blank" rel="noreferrer"><i className="fab fa-linkedin-in"></i></a>
-                  <a href="https://www.instagram.com/hadeemrassoul_diey/" target="_blank" rel="noreferrer"><i className="fab fa-instagram"></i></a>
+                  <a href="https://www.instagram.com/hadeemrassoul_diey/" target="_blank" rel="noreferrer" aria-label="Instagram"><i className="fab fa-instagram"></i></a>
                 </div>
               </div>
             </div>

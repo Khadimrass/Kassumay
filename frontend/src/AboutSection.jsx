@@ -32,15 +32,13 @@ function AboutSection() {
   return (
     <div className="about">
       <div className="container">
-        <div className="row align-items-center">
-          <div className="col-lg-6">
-            <div className="about-img" style={{ backgroundImage: 'url(/img/about.jpg), url(https://cdn.pixabay.com/photo/2016/12/03/15/13/gambia-1880005_640.jpg)' }}>
-              {photoActive && (
-                <ImageProtegee key={photoActive} className="about-photo" chemin={photoActive} alt="" />
-              )}
+        <div className={'about-grille' + (photoActive ? ' avec-photo' : '')}>
+          {photoActive && (
+            <div className="about-img">
+              <ImageProtegee key={photoActive} className="about-photo" chemin={photoActive} alt="" />
             </div>
-          </div>
-          <div className="col-lg-6">
+          )}
+          <div className="about-texte">
             <div className="section-header">
               <p>À propos de nous</p>
               <h2>Une famille unie autour de l'éducation</h2>
@@ -49,13 +47,14 @@ function AboutSection() {
               <ul className="nav nav-pills nav-justified">
                 {onglets.map((onglet, i) => (
                   <li className="nav-item" key={onglet.titre}>
-                    <a
-                      href="#"
+                    <button
+                      type="button"
+                      aria-pressed={actif === i}
                       className={'nav-link' + (actif === i ? ' active' : '')}
-                      onClick={(e) => { e.preventDefault(); setActif(i) }}
+                      onClick={() => setActif(i)}
                     >
                       {onglet.titre}
-                    </a>
+                    </button>
                   </li>
                 ))}
               </ul>

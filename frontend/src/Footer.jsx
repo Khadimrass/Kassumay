@@ -12,9 +12,7 @@ function Footer() {
               <p><i className="fa fa-phone-alt"></i>+221 333 453 3454</p>
               <p><i className="fa fa-envelope"></i>kassumaykep@gmail.com</p>
               <div className="footer-social">
-                <a className="btn btn-custom" href="https://www.instagram.com/hadeemrassoul_diey/" target="_blank" rel="noreferrer"><i className="fab fa-facebook-f"></i></a>
-                <a className="btn btn-custom" href="https://www.instagram.com/hadeemrassoul_diey/" target="_blank" rel="noreferrer"><i className="fab fa-instagram"></i></a>
-                <a className="btn btn-custom" href="https://www.instagram.com/hadeemrassoul_diey/" target="_blank" rel="noreferrer"><i className="fab fa-linkedin-in"></i></a>
+                <a href="https://www.instagram.com/hadeemrassoul_diey/" target="_blank" rel="noreferrer"><i className="fab fa-instagram"></i>Instagram</a>
               </div>
             </div>
           </div>
